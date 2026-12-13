@@ -62,9 +62,9 @@ export default function AddComment({
 
     try {
       await addComment(postId, payload);
-    } catch (e: any) {
+    } catch (e) {
       console.error(e);
-      setErrors([e.message]);
+      setErrors([e instanceof Error ? e.message : String(e)]);
     }
   };
 
