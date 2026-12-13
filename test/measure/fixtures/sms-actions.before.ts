@@ -1,3 +1,4 @@
+/* eslint-disable */
 // Snapshot of app/(auth)/sms/actions.ts at 843a5ab (before the fix/sms-transaction PR).
 "use server";
 

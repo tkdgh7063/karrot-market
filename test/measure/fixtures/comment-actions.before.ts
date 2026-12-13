@@ -1,3 +1,4 @@
+/* eslint-disable */
 // @ts-nocheck -- historical snapshot; lib/session no longer exports getSession (mocked in the script)
 // Snapshot of app/(posts)/posts/[id]/actions.ts at 1b1514b (2025-11-13):
 // client-side comment throttle only, no server-side limit yet.

@@ -1,3 +1,4 @@
+/* eslint-disable */
 // Snapshot of components/like-button.tsx at 0dd1515 (2025-11-09):
 // before the debounce (0b2f249), every click calls the server action.
 "use client";
