@@ -23,10 +23,9 @@ export default function CommentSection({
     },
   );
 
+  // called by AddComment inside the transition that saves the comment
   const handleAddComment = (newComment: Comment) => {
-    startTransition(() => {
-      setOptimisticComments(newComment);
-    });
+    setOptimisticComments(newComment);
   };
 
   const handleDeleteComment = (commentId: number) => {
