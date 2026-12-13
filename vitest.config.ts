@@ -16,5 +16,8 @@ export default defineConfig({
     },
     // all test files share one SQLite file, so run them one at a time
     fileParallelism: false,
+    // SQLite file I/O is much slower on some machines (Windows: one
+    // DB-heavy test took 9s), so the 5s default is too short
+    testTimeout: 30_000,
   },
 });
