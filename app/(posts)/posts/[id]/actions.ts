@@ -53,7 +53,7 @@ export async function addComment(postId: number, payload: string) {
 
   // count + create must not interleave between two requests of the same
   // user, or concurrent requests all pass the count check (measured:
-  // 10 concurrent requests stored 8-10 comments with a limit of 3).
+  // 10 concurrent requests stored 4-10 comments with a limit of 3).
   const comment = await withKeyLock(`comment:${userId}`, async () => {
     const recentCount = await db.comment.count({
       where: {
