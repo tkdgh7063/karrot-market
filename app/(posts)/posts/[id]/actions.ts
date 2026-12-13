@@ -11,34 +11,26 @@ import { withKeyLock } from "@/lib/keyed-lock";
 import { getLoggedInUserId } from "@/lib/session";
 import { revalidateTag } from "next/cache";
 
+// Both actions set a state instead of toggling it, so sending the same
+// request twice is harmless (no duplicate-key error on a second like, no
+// "record not found" on a second unlike). Errors are no longer swallowed,
+// so the like button can roll back when the server really fails.
 export async function likePost(postId: number) {
-  // await new Promise((resolve) => setTimeout(resolve, 5000));
-  try {
-    const userId = await getLoggedInUserId();
-    await db.like.create({
-      data: {
-        userId,
-        postId,
-      },
-    });
-    revalidateTag(`like-status-${postId}`);
-  } catch (e) {}
+  const userId = await getLoggedInUserId();
+  await db.like.upsert({
+    where: { id: { userId, postId } },
+    create: { userId, postId },
+    update: {},
+  });
+  revalidateTag(`like-status-${postId}`);
 }
 
 export async function dislikePost(postId: number) {
-  // await new Promise((resolve) => setTimeout(resolve, 5000));
-  try {
-    const userId = await getLoggedInUserId();
-    await db.like.delete({
-      where: {
-        id: {
-          userId,
-          postId,
-        },
-      },
-    });
-    revalidateTag(`like-status-${postId}`);
-  } catch (e) {}
+  const userId = await getLoggedInUserId();
+  await db.like.deleteMany({
+    where: { userId, postId },
+  });
+  revalidateTag(`like-status-${postId}`);
 }
 
 export async function addComment(postId: number, payload: string) {

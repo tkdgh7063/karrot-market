@@ -1,11 +1,9 @@
 "use client";
 
 import { dislikePost, likePost } from "@/app/(posts)/posts/[id]/actions";
-import {
-  HandThumbUpIcon as OutlineHandThumbUpIcon,
-  HandThumbUpIcon as SolidHandThumbUpIcon,
-} from "@heroicons/react/24/outline";
-import { useState, useRef, startTransition, useOptimistic } from "react";
+import { HandThumbUpIcon as OutlineHandThumbUpIcon } from "@heroicons/react/24/outline";
+import { HandThumbUpIcon as SolidHandThumbUpIcon } from "@heroicons/react/24/solid";
+import { useRef, useState } from "react";
 
 interface LikeButtonProps {
   isLiked: boolean;
@@ -20,14 +18,12 @@ export default function LikeButton({
   likeCount,
   postId,
 }: LikeButtonProps) {
-  const [_, addOptimisticLike] = useOptimistic(
-    { isLiked, likeCount },
-    (_, newState: { isLiked: boolean; likeCount: number }) => newState,
-  );
-
   const [liked, setLiked] = useState(isLiked);
   const [count, setCount] = useState(likeCount);
 
+  // the last state the server confirmed: used to skip requests that would
+  // change nothing, and to roll back when a request fails
+  const confirmedRef = useRef({ liked: isLiked, count: likeCount });
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   const toggleLike = () => {
@@ -39,21 +35,22 @@ export default function LikeButton({
 
     if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
 
-    debounceTimerRef.current = setTimeout(() => {
-      startTransition(async () => {
-        try {
-          if (newLiked) {
-            await likePost(postId);
-          } else {
-            await dislikePost(postId);
-          }
+    debounceTimerRef.current = setTimeout(async () => {
+      // an even number of clicks ends where it started: nothing to send
+      if (newLiked === confirmedRef.current.liked) return;
 
-          addOptimisticLike({ isLiked: newLiked, likeCount: newCount });
-        } catch (e) {
-          setLiked(isLiked);
-          setCount(likeCount);
+      try {
+        if (newLiked) {
+          await likePost(postId);
+        } else {
+          await dislikePost(postId);
         }
-      });
+        confirmedRef.current = { liked: newLiked, count: newCount };
+      } catch (e) {
+        console.error(e);
+        setLiked(confirmedRef.current.liked);
+        setCount(confirmedRef.current.count);
+      }
     }, DEBOUNCE_DELAY_MS);
   };
 
