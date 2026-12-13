@@ -168,10 +168,13 @@ type ActionState =
   | { code: true; error?: { formErrors: string[] } }
   | { code: false; error?: { fieldErrors: string[] } };
 
-export async function createAccount(prevState: any, formData: FormData) {
+export async function createAccount(
+  prevState: { code?: boolean } | null,
+  formData: FormData,
+) {
   const __ = typeof PASSWORD_REGEXP; // assigned to keep the import
 
-  if (!prevState.code) {
+  if (!prevState?.code) {
     const data = {
       email: formData.get("email"),
       password: formData.get("password"),

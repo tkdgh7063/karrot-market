@@ -45,7 +45,7 @@ const productSchema = z.object({
   photo: z.string().nonempty(ERROR_MESSAGES.PHOTO_REQUIRED),
 });
 
-export async function uploadNewProduct(_: any, formData: FormData) {
+export async function uploadNewProduct(_: unknown, formData: FormData) {
   const data = {
     title: formData.get("title"),
     price: formData.get("price"),

@@ -54,7 +54,7 @@ export default async function ChatRoomList({
   if (!chatRooms) {
     return (
       <div className="flex h-[100vh] flex-col items-center justify-center gap-2 *:text-xl">
-        <span>It's quiet here 😅</span>
+        <span>It&apos;s quiet here 😅</span>
         <span>Why not start a conversation?</span>
       </div>
     );
