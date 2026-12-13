@@ -23,10 +23,9 @@ export default function CommentSection({
     },
   );
 
+  // called by AddComment inside the transition that saves the comment
   const handleAddComment = (newComment: Comment) => {
-    startTransition(() => {
-      setOptimisticComments(newComment);
-    });
+    setOptimisticComments(newComment);
   };
 
   const handleDeleteComment = (commentId: number) => {
@@ -36,7 +35,7 @@ export default function CommentSection({
       );
     });
 
-    deleteComment(postId, commentId);
+    deleteComment(postId, commentId).catch(console.error);
   };
 
   return (

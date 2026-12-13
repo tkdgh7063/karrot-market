@@ -1,6 +1,7 @@
 "use server";
 
 import db from "@/lib/db";
+import { getLoggedInUserId } from "@/lib/session";
 import { redirect } from "next/navigation";
 
 export async function leaveChatRoom(formData: FormData) {
@@ -9,15 +10,15 @@ export async function leaveChatRoom(formData: FormData) {
     return;
   }
 
-  const chatRoom = await db.chatRoom.delete({
+  // only a member of the room can delete it
+  const userId = await getLoggedInUserId();
+  const { count } = await db.chatRoom.deleteMany({
     where: {
       id: chatRoomId,
-    },
-    select: {
-      id: true,
+      users: { some: { id: userId } },
     },
   });
-  if (chatRoom) {
+  if (count > 0) {
     return redirect("/chat");
   }
 }
