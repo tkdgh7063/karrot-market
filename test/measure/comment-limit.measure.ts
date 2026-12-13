@@ -4,9 +4,11 @@
  * A. 20 requests over ~1 minute (one every 3s) by one user
  *    - Before: actions at 1b1514b (client throttle only; a refresh or a
  *      direct call skips it, so the server stores everything)
- *    - After : current actions (DB count of last 5 minutes, max 3)
+ *    - After : actions at 843a5ab (DB count of last 5 minutes, max 3)
  * B. 10 requests fired at the same time (Promise.all), 5 trials
- * C. After code, but the client sends someone else's `username`
+ * C. 843a5ab code, but the client sends someone else's `username`
+ * The 843a5ab code is a snapshot, so this script keeps working after
+ * the fix/server-action-authz PR changes addComment.
  */
 import { afterAll, beforeEach, describe, it, vi } from "vitest";
 
@@ -17,9 +19,9 @@ vi.mock("@/lib/session", () => ({
 }));
 vi.mock("next/cache", () => ({ revalidateTag: vi.fn() }));
 
-import * as after from "@/app/(posts)/posts/[id]/actions";
 import db from "@/lib/db";
 import { createUser, resetDb } from "../helpers/db";
+import * as after from "./fixtures/comment-actions.843a5ab";
 import * as before from "./fixtures/comment-actions.before";
 
 const INTERVAL_MS = Number(process.env.MEASURE_INTERVAL_MS ?? 3000);
@@ -47,7 +49,7 @@ describe("comment limit", () => {
     for (const [label, call] of [
       ["Before (1b1514b)", (p: number, u: string, i: number) =>
         before.addComment(p, `c${i}`)],
-      ["After  (current)", (p: number, u: string, i: number) =>
+      ["After  (843a5ab)", (p: number, u: string, i: number) =>
         after.addComment(p, u, `c${i}`)],
     ] as const) {
       const { writer, post } = await setup();
@@ -63,7 +65,7 @@ describe("comment limit", () => {
     }
   });
 
-  it("B. 10 concurrent requests (5 trials, current code)", async () => {
+  it("B. 10 concurrent requests (5 trials, 843a5ab)", async () => {
     const results: number[] = [];
     for (let t = 0; t < 5; t++) {
       const { writer, post } = await setup();
@@ -77,7 +79,7 @@ describe("comment limit", () => {
     console.log(`[B] concurrent 10 -> stored per trial: ${results.join(", ")} (limit 3)`);
   });
 
-  it("C. client sends another user's username (current code)", async () => {
+  it("C. client sends another user's username (843a5ab)", async () => {
     const { writer, other, post } = await setup();
     let rejected = 0;
     for (let i = 0; i < 20; i++) {
