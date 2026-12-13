@@ -46,12 +46,14 @@ interface ActionState {
   code: boolean;
 }
 
-async function createCode(phone: string) {
+type TxClient = Parameters<Parameters<typeof db.$transaction>[0]>[0];
+
+async function createCode(tx: TxClient, phone: string) {
   // code generation
   let code: string;
   while (true) {
     code = crypto.randomInt(100000, 999999).toString();
-    const exists = await db.sMSCode.findUnique({
+    const exists = await tx.sMSCode.findUnique({
       where: { code_phone: { code, phone } },
     });
     if (!exists) break;
@@ -85,9 +87,12 @@ export default async function smsLogin(
         error: z.flattenError(result.error),
       };
     } else {
-      db.$transaction(async (tx) => {
+      // delete the previous code and create a new one atomically.
+      // every query must go through `tx`, and the transaction must be awaited
+      // so the SMS is sent only after the new code is committed.
+      const newCode = await db.$transaction(async (tx) => {
         // delete previous code
-        await db.sMSCode.deleteMany({
+        await tx.sMSCode.deleteMany({
           where: {
             user: {
               phone: result.data,
@@ -96,8 +101,8 @@ export default async function smsLogin(
         });
 
         // create code
-        const code = await createCode(result.data);
-        await db.sMSCode.create({
+        const code = await createCode(tx, result.data);
+        await tx.sMSCode.create({
           data: {
             code,
             phone: result.data,
@@ -115,13 +120,15 @@ export default async function smsLogin(
             },
           },
         });
+
+        return code;
       });
 
       // send the code to the user using twilio
       const client = twilio(process.env.TWILIO_SID, process.env.TWILIO_TOKEN);
 
       const message = await client.messages.create({
-        body: `Karrot Market verification code: ${code}`,
+        body: `Karrot Market verification code: ${newCode}`,
         from: process.env.TWILIO_PHONE_NUMBER!,
         to: process.env.TWILIO_TO_PHONE_NUMBER!,
       });

@@ -53,3 +53,6 @@ todo.md
 
 # Images folder
 /public/uploads
+# test database
+/prisma/test.db*
+/prisma/bench.db*
