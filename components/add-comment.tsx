@@ -61,7 +61,7 @@ export default function AddComment({
     setErrors([]);
 
     try {
-      await addComment(postId, user.username, payload);
+      await addComment(postId, payload);
     } catch (e: any) {
       console.error(e);
       setErrors([e.message]);

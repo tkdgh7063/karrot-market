@@ -68,7 +68,7 @@ export default function ChatMessagesList({
         },
       },
     });
-    saveMessage(message, chatRoomId);
+    saveMessage(message, chatRoomId).catch(console.error);
 
     setMessage("");
     setUnreadMessageIndex(messages.length + 1);

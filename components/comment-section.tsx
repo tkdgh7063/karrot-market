@@ -36,7 +36,7 @@ export default function CommentSection({
       );
     });
 
-    deleteComment(postId, commentId);
+    deleteComment(postId, commentId).catch(console.error);
   };
 
   return (
