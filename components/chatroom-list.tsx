@@ -10,38 +10,47 @@ export async function getUnreadMessageCount(
   chatRoomId: string,
   userId: number,
 ) {
-  const lastRead = await db.chatRoomReadStatus.findUnique({
-    where: { id: { chatRoomId, userId } },
-    select: { last_read_time: true },
+  const counts = await getUnreadMessageCounts([chatRoomId], userId);
+  return counts.get(chatRoomId) ?? 0;
+}
+
+/**
+ * Unread message counts for many chat rooms in 2 queries
+ * (read status of every room + one COUNT ... GROUP BY), instead of
+ * 2 queries per room that loaded every message just to read `.length`.
+ */
+export async function getUnreadMessageCounts(
+  chatRoomIds: string[],
+  userId: number,
+) {
+  const counts = new Map<string, number>();
+  if (chatRoomIds.length === 0) return counts;
+
+  const readStatuses = await db.chatRoomReadStatus.findMany({
+    where: { userId, chatRoomId: { in: chatRoomIds } },
+    select: { chatRoomId: true, last_read_time: true },
   });
+  const lastReadByRoom = new Map(
+    readStatuses.map((s) => [s.chatRoomId, s.last_read_time]),
+  );
 
-  if (!lastRead?.last_read_time) {
-    const messages = await db.chatRoom.findUnique({
-      where: { id: chatRoomId },
-      select: {
-        messages: {
-          where: { NOT: { userId } },
-          select: { id: true },
-        },
-      },
-    });
-    return messages?.messages.length ?? 0;
-  }
-
-  const unread = await db.chatRoom.findUnique({
-    where: { id: chatRoomId },
-    select: {
-      messages: {
-        where: {
-          created_at: { gt: lastRead.last_read_time },
-          NOT: { userId },
-        },
-        select: { id: true },
-      },
+  const grouped = await db.message.groupBy({
+    by: ["chatRoomId"],
+    where: {
+      NOT: { userId },
+      // each room has its own "last read" time, so one OR branch per room
+      OR: chatRoomIds.map((chatRoomId) => {
+        const lastRead = lastReadByRoom.get(chatRoomId);
+        return lastRead
+          ? { chatRoomId, created_at: { gt: lastRead } }
+          : { chatRoomId };
+      }),
     },
+    _count: { _all: true },
   });
 
-  return unread?.messages.length ?? 0;
+  for (const row of grouped) counts.set(row.chatRoomId, row._count._all);
+  return counts;
 }
 
 export default async function ChatRoomList({
@@ -60,12 +69,14 @@ export default async function ChatRoomList({
     );
   }
 
-  const chatRoomsWithUnread = await Promise.all(
-    chatRooms.map(async (chatRoom) => ({
-      ...chatRoom,
-      unreadCount: await getUnreadMessageCount(chatRoom.id, loggedInUserId),
-    })),
+  const unreadCounts = await getUnreadMessageCounts(
+    chatRooms.map((chatRoom) => chatRoom.id),
+    loggedInUserId,
   );
+  const chatRoomsWithUnread = chatRooms.map((chatRoom) => ({
+    ...chatRoom,
+    unreadCount: unreadCounts.get(chatRoom.id) ?? 0,
+  }));
 
   return (
     <div className="flex flex-col gap-3 px-5 pt-8">

@@ -47,11 +47,7 @@ export default function ChatRoomClient({
       fetch("/api/chat/unsubscribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          chatRoomId,
-          loggedInUserId,
-          last_read_time: new Date(),
-        }),
+        body: JSON.stringify({ chatRoomId }),
       });
 
       channel.current?.unsubscribe();

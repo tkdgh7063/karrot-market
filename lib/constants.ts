@@ -72,6 +72,7 @@ export const ERROR_MESSAGES = {
   COMMENT_TOO_LONG: "Comment must be less than 50 characters",
 
   COMMENT_LIMIT_REACHED: "Oops! You can only post 3 comments in 5 minutes.",
+  COMMENT_NOT_FOUND: "Comment not found or you are not its author.",
 
   STREAM_TITLE_NOT_STRING: "Stream title must be a string",
   STREAM_TITLE_REQUIRED: "Stream title is required",

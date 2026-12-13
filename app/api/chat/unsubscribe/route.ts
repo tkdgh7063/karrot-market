@@ -1,10 +1,20 @@
 import db from "@/lib/db";
+import { getLoggedInUserId } from "@/lib/session";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
-    const { chatRoomId, loggedInUserId, last_read_time } = body;
+    // the user comes from the session cookie, not from the request body,
+    // and the read time is the server's clock, not the client's
+    const loggedInUserId = await getLoggedInUserId();
+    if (!loggedInUserId) {
+      return NextResponse.json(
+        { ok: false, error: "Unauthorized" },
+        { status: 401 },
+      );
+    }
+    const { chatRoomId } = await req.json();
+    const last_read_time = new Date();
 
     const status = await db.chatRoomReadStatus.findUnique({
       where: {

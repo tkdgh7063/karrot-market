@@ -9,7 +9,7 @@ import {
   ERROR_MESSAGES,
 } from "@/lib/constants";
 import { Comment, User } from "@/lib/types";
-import React, { useRef, useState } from "react";
+import React, { startTransition, useRef, useState } from "react";
 import Input from "./input";
 
 export default function AddComment({
@@ -52,7 +52,6 @@ export default function AddComment({
       created_at: new Date(),
       user,
     };
-    action(tempComment);
 
     countRef.current++;
     resetCountAfterDelay();
@@ -60,12 +59,21 @@ export default function AddComment({
     setPayload("");
     setErrors([]);
 
-    try {
-      await addComment(postId, user.username, payload);
-    } catch (e: any) {
-      console.error(e);
-      setErrors([e.message]);
-    }
+    // The optimistic comment lives only while its transition is pending.
+    // It used to be added in a transition of its own that ended at once,
+    // so it was dropped before it was ever drawn and the comment appeared
+    // only when the server answered. Adding it in the same transition as
+    // the server call keeps it on screen until the refreshed list arrives,
+    // and takes it away by itself if the call fails.
+    startTransition(async () => {
+      action(tempComment);
+      try {
+        await addComment(postId, payload);
+      } catch (e) {
+        console.error(e);
+        setErrors([e instanceof Error ? e.message : String(e)]);
+      }
+    });
   };
 
   const resetCountAfterDelay = () => {
