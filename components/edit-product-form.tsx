@@ -12,10 +12,9 @@ import Button from "./button";
 import Input from "./input";
 
 export default function EditProductForm({ product }: { product: Product }) {
-  if (!product) return;
-
+  // hooks must run on every render, so the early return comes after them
   const [state, action] = useActionState(updateProduct, null);
-  const [preview, setPreview] = useState<string | null>(product.photo);
+  const [preview, setPreview] = useState<string | null>(product?.photo ?? null);
   const onImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const {
       target: { files },
@@ -34,6 +33,8 @@ export default function EditProductForm({ product }: { product: Product }) {
     URL.revokeObjectURL(preview);
     setPreview(null);
   }
+
+  if (!product) return;
 
   return (
     <>

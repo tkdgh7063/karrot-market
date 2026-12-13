@@ -12,9 +12,10 @@ import Button from "./button";
 import Input from "./input";
 
 export default function EditPostForm({ post }: { post: Post }) {
+  // hooks must run on every render, so the early return comes after them
+  const [state, action] = useActionState(updatePost, null);
   if (!post) return;
 
-  const [state, action] = useActionState(updatePost, null);
   return (
     <>
       <form action={action} className="flex flex-col gap-5 p-5">

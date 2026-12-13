@@ -1,6 +1,6 @@
 "use server";
 
-import { createLiveInput } from "@/app/api/stream/[accountId]/live_inputs/route";
+import { createLiveInput } from "@/lib/live-input";
 import { ERROR_MESSAGES, STREAM_TITLE_MAX_LENGTH } from "@/lib/constants";
 import db from "@/lib/db";
 import { getLoggedInUserId } from "@/lib/session";
@@ -16,7 +16,7 @@ const titleSchema = z
 
 const streamIdSchema = z.string().trim().nonempty();
 
-export async function startStream(_: any, formData: FormData) {
+export async function startStream(_: unknown, formData: FormData) {
   const results = titleSchema.safeParse(formData.get("title"));
   if (!results.success) return z.flattenError(results.error);
 

@@ -25,7 +25,7 @@ const postSchema = z.object({
     .max(POST_DESCRIPTION_MAX_LENGTH, ERROR_MESSAGES.POST_DESCRIPTION_TOO_LONG),
 });
 
-export async function uploadNewPost(_: any, formData: FormData) {
+export async function uploadNewPost(_: unknown, formData: FormData) {
   //   await new Promise((resolve) => setTimeout(resolve, 5000));
   const data = {
     title: formData.get("title"),

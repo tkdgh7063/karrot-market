@@ -34,7 +34,7 @@ const userSchema = z.object({
     ),
 });
 
-export async function editProfile(_: any, formData: FormData) {
+export async function editProfile(_: unknown, formData: FormData) {
   const data = {
     userId: await getLoggedInUserId(),
     username: formData.get("username"),
@@ -57,7 +57,7 @@ export async function editProfile(_: any, formData: FormData) {
         id: true,
       },
     });
-  } catch (e: any) {
+  } catch (e) {
     if (e instanceof PrismaClientKnownRequestError) {
       if (e.code === "P2025") {
         // userId not found

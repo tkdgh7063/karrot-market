@@ -26,7 +26,7 @@ const postSchema = z.object({
     .max(POST_DESCRIPTION_MAX_LENGTH, ERROR_MESSAGES.POST_DESCRIPTION_TOO_LONG),
 });
 
-export async function updatePost(_: any, formData: FormData) {
+export async function updatePost(_: unknown, formData: FormData) {
   const loggedInUserId = await getLoggedInUserId();
   if (!loggedInUserId) return redirect("/login");
 

@@ -45,7 +45,7 @@ const productSchema = z.object({
   photo: z.string().optional(),
 });
 
-export async function updateProduct(_: any, formData: FormData) {
+export async function updateProduct(_: unknown, formData: FormData) {
   const loggedInUserId = await getLoggedInUserId();
   if (!loggedInUserId) return redirect("/login");
 
