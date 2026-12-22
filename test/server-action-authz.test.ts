@@ -11,7 +11,11 @@ import { addComment, deleteComment } from "@/app/(posts)/posts/[id]/actions";
 import { POST as unsubscribe } from "@/app/api/chat/unsubscribe/route";
 import { leaveChatRoom } from "@/app/chats/[id]/actions";
 import { saveMessage } from "@/app/chats/actions";
-import { COMMENT_LIMIT_COUNT, ERROR_MESSAGES } from "@/lib/constants";
+import {
+  COMMENT_LIMIT_COUNT,
+  COMMENT_MAX_LENGTH,
+  ERROR_MESSAGES,
+} from "@/lib/constants";
 import db from "@/lib/db";
 import { NextRequest } from "next/server";
 import { createUser, resetDb } from "./helpers/db";
@@ -36,16 +40,14 @@ describe("addComment limit", () => {
     const { writer, post } = await setup();
     const results = [];
     for (let i = 0; i < 10; i++) {
-      results.push(await addComment(post.id, `c${i}`).catch((e) => e));
+      results.push(await addComment(post.id, `c${i}`));
     }
     expect(await db.comment.count({ where: { userId: writer.id } })).toBe(
       COMMENT_LIMIT_COUNT,
     );
     expect(
       results.filter(
-        (r) =>
-          r instanceof Error &&
-          r.message === ERROR_MESSAGES.COMMENT_LIMIT_REACHED,
+        (r) => !r.ok && r.error === ERROR_MESSAGES.COMMENT_LIMIT_REACHED,
       ),
     ).toHaveLength(10 - COMMENT_LIMIT_COUNT);
   });
@@ -67,14 +69,28 @@ describe("addComment limit", () => {
     session.userId = other.id;
     for (let i = 0; i < 3; i++) await addComment(post.id, `o${i}`);
     session.userId = writer.id;
-    await expect(addComment(post.id, "w")).resolves.toBeTruthy();
+    expect((await addComment(post.id, "w")).ok).toBe(true);
+  });
+
+  it("returns the reason for an empty or too long comment", async () => {
+    const { post } = await setup();
+    expect(await addComment(post.id, "")).toEqual({
+      ok: false,
+      error: ERROR_MESSAGES.COMMENT_REQUIRED,
+    });
+    expect(
+      await addComment(post.id, "a".repeat(COMMENT_MAX_LENGTH + 1)),
+    ).toEqual({ ok: false, error: ERROR_MESSAGES.COMMENT_TOO_LONG });
+    expect(await db.comment.count()).toBe(0);
   });
 });
 
 describe("deleteComment", () => {
   it("does not delete someone else's comment", async () => {
     const { writer, other, post } = await setup();
-    const c = await addComment(post.id, "mine");
+    const result = await addComment(post.id, "mine");
+    if (!result.ok) throw new Error(result.error);
+    const c = result.comment;
     session.userId = other.id;
     await expect(deleteComment(post.id, c.id)).rejects.toThrow(
       ERROR_MESSAGES.COMMENT_NOT_FOUND,

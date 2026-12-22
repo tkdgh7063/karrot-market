@@ -4,11 +4,13 @@ import {
   COMMENT_LIMIT_COUNT,
   COMMENT_LIMIT_TIME,
   COMMENT_MAX_LENGTH,
+  COMMENT_MIN_LENGTH,
   ERROR_MESSAGES,
 } from "@/lib/constants";
 import db from "@/lib/db";
 import { withKeyLock } from "@/lib/keyed-lock";
 import { getLoggedInUserId } from "@/lib/session";
+import { AddCommentResult } from "@/lib/types";
 import { revalidateTag } from "next/cache";
 
 // Both actions set a state instead of toggling it, so sending the same
@@ -33,11 +35,17 @@ export async function dislikePost(postId: number) {
   revalidateTag(`like-status-${postId}`);
 }
 
-export async function addComment(postId: number, payload: string) {
+// Refusals the user should read are returned, not thrown: in a production
+// build Next.js replaces the message of an error thrown by a server action
+// with a generic one. Unexpected errors still throw.
+export async function addComment(
+  postId: number,
+  payload: string,
+): Promise<AddCommentResult> {
   if (payload.length > COMMENT_MAX_LENGTH) {
-    throw new Error(ERROR_MESSAGES.COMMENT_TOO_LONG);
-  } else if (payload.length < 1) {
-    throw new Error(ERROR_MESSAGES.COMMENT_REQUIRED);
+    return { ok: false, error: ERROR_MESSAGES.COMMENT_TOO_LONG };
+  } else if (payload.length < COMMENT_MIN_LENGTH) {
+    return { ok: false, error: ERROR_MESSAGES.COMMENT_REQUIRED };
   }
 
   // who is commenting comes from the session, never from the client
@@ -55,8 +63,7 @@ export async function addComment(postId: number, payload: string) {
         },
       },
     });
-    if (recentCount >= COMMENT_LIMIT_COUNT)
-      throw new Error(ERROR_MESSAGES.COMMENT_LIMIT_REACHED);
+    if (recentCount >= COMMENT_LIMIT_COUNT) return null;
 
     return db.comment.create({
       data: {
@@ -78,9 +85,12 @@ export async function addComment(postId: number, payload: string) {
     });
   });
 
+  if (!comment)
+    return { ok: false, error: ERROR_MESSAGES.COMMENT_LIMIT_REACHED };
+
   revalidateTag(`post-comments-${postId}`);
 
-  return comment;
+  return { ok: true, comment };
 }
 
 export async function deleteComment(postId: number, commentId: number) {
