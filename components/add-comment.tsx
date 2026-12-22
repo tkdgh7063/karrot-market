@@ -60,11 +60,9 @@ export default function AddComment({
     setErrors([]);
 
     // The optimistic comment lives only while its transition is pending.
-    // It used to be added in a transition of its own that ended at once,
-    // so it was dropped before it was ever drawn and the comment appeared
-    // only when the server answered. Adding it in the same transition as
-    // the server call keeps it on screen until the refreshed list arrives,
-    // and takes it away by itself if the call fails.
+    // Adding it in the same transition as the server call keeps it on
+    // screen until the refreshed list arrives, and takes it away by itself
+    // if the call fails.
     startTransition(async () => {
       action(tempComment);
       try {
