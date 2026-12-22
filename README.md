@@ -20,7 +20,7 @@
 - **로그인**: 이메일·비밀번호, GitHub, SMS 인증. 세션은 암호화한 쿠키(iron-session)에 담습니다.
 - **라이브**: 방송별 실시간 채팅만 동작합니다. 영상 송출은 연결하지 않았습니다.
 
-API 서버를 따로 두지 않고 Server Actions가 그 역할을 합니다. 입력값은 서버에서 Zod로 검사하고, DB에는 Prisma로 접근합니다.
+API 서버를 따로 두지 않고 Server Actions가 그 역할을 합니다. 회원가입, 상품, 게시글 입력값은 서버에서 Zod로 검사하고, DB에는 Prisma로 접근합니다.
 
 ## 프로젝트 기간에 고친 문제
 
@@ -48,18 +48,18 @@ API 서버를 따로 두지 않고 Server Actions가 그 역할을 합니다. �
 - **해결**: 서버가 돌려준 댓글을 화면에 한 번 더 넣던 코드를 지우고, 저장 뒤 새로 받는 목록에 맡겼습니다. ([`33c8024`](https://github.com/tkdgh7063/karrot-market/commit/33c8024))
 - **결과**: 응답을 2초 늦춰 5번씩 비교하니, 겹쳐 보인 횟수가 5번에서 0번이 됐습니다.
 
-<sub>수치는 모두 2026.12에 로컬에서 예전 코드와 비교해 쟀습니다. 댓글 제한은 SQLite에 3초 간격으로 요청했고, 좋아요는 jsdom, 깜빡임은 개발 서버와 Chromium에서 확인했습니다.</sub>
+<sub>수치는 모두 2026.12에 Claude Code로 예전 코드를 로컬에서 다시 실행해 쟀습니다. 댓글 제한은 SQLite에 3초 간격으로 요청했고, 좋아요는 jsdom, 깜빡임은 개발 서버와 Chromium에서 확인했습니다.</sub>
 
 ## 종료 후 보완 (2026.12)
 
-Claude Code로 코드를 검토하고 측정해, 드러난 문제를 고쳤습니다. 구현과 측정은 Claude Code가 했고, 저는 테스트와 측정 결과를 검토해 머지하고 범위를 정했습니다.
+Claude Code로 코드를 검토하고 측정해, 드러난 문제를 고쳤습니다. 구현과 측정은 Claude Code가 했고, 저는 테스트와 측정 결과를 검토해 머지하고 범위를 정했습니다. 프로젝트 기간의 코드는 대부분 직접 썼고, 막힌 부분만 ChatGPT에 물어 실행해 보며 확인했습니다.
 
 | PR | 문제 | 결과 |
 | --- | --- | --- |
 | [#1](https://github.com/tkdgh7063/karrot-market/pull/1) | 트랜잭션 리팩터링 뒤 SMS 본문에 인증 코드 대신 `null`이 들어감 | 저장이 끝난 뒤 올바른 코드를 발송 |
 | [#2](https://github.com/tkdgh7063/karrot-market/pull/2) | 채팅 목록을 열 때 모든 방의 메시지를 전부 읽음 | 조회 79.5 → 20.0ms |
 | [#3](https://github.com/tkdgh7063/karrot-market/pull/3) | 댓글을 동시에 10번 보내면 제한을 넘겨 평균 9.1개 저장. 다른 사용자 이름을 보내면 제한이 풀림 | 동시 10번에도 3개. 작성자는 세션으로만 확인 |
-| [#4](https://github.com/tkdgh7063/karrot-market/pull/4) | 좋아요 상태와 조회수 캐시 키에도 글 번호가 없음 | 글과 사용자별로 분리 |
+| [#4](https://github.com/tkdgh7063/karrot-market/pull/4) | 좋아요 상태와 조회수 캐시 키에도 글 번호가 없음 | 좋아요 상태는 글·사용자별, 조회수는 글별로 분리 |
 | [#5](https://github.com/tkdgh7063/karrot-market/pull/5) | `next build`가 실패하고 CI가 없음 | 빌드 복구, GitHub Actions로 lint·타입·테스트·빌드 검사 |
 | [#6](https://github.com/tkdgh7063/karrot-market/pull/6) | 수치를 다시 확인할 방법이 없음 | [측정 스크립트](test/measure) 추가 |
 
@@ -84,10 +84,11 @@ npm ci
 ```
 
 프로젝트 최상위 폴더에 `.env`를 만듭니다. 아래 두 값만 있으면 실행됩니다.
+`COOKIE_PASSWORD`는 32자 이상이어야 하고, `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`로 만들 수 있습니다.
 
 ```dotenv
 DATABASE_URL="file:./dev.db"
-COOKIE_PASSWORD="32자 이상의 임의 문자열로 바꾸세요"
+COOKIE_PASSWORD="위 명령으로 만든 값"
 ```
 
 ```bash
@@ -116,7 +117,7 @@ npm run dev                 # http://localhost:3000
 
 ```bash
 npm test          # Vitest, 테스트용 SQLite 파일을 새로 만들어 실행
-npm run measure   # 위 수치를 잰 스크립트
+npm run measure   # 댓글 제한, 좋아요, SMS, 채팅 목록 측정
 ```
 
 둘 다 외부 서비스나 API 키가 필요 없습니다.
