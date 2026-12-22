@@ -13,12 +13,13 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-const ctl = vi.hoisted(() => ({ fail: false }));
+const ctl = vi.hoisted(() => ({ fail: false, refuse: "" }));
 vi.mock("@/app/(posts)/posts/[id]/actions", () => ({
   addComment: vi.fn(async () => {
     await new Promise((r) => setTimeout(r, 2000));
     if (ctl.fail) throw new Error("server error");
-    return {};
+    if (ctl.refuse) return { ok: false, error: ctl.refuse };
+    return { ok: true, comment: {} };
   }),
   deleteComment: vi.fn(async () => {}),
 }));
@@ -65,4 +66,14 @@ it("removes the comment and shows the error when saving fails", async () => {
   expect(screen.queryByText("oops")).toBeNull();
   expect(screen.queryByText("server error")).not.toBeNull();
   ctl.fail = false;
+});
+
+it("removes the comment and shows the server's message when it is refused", async () => {
+  ctl.refuse = "limit reached";
+  await submit("fourth");
+  expect(screen.queryByText("fourth")).not.toBeNull();
+  await act(() => vi.advanceTimersByTimeAsync(2500));
+  expect(screen.queryByText("fourth")).toBeNull();
+  expect(screen.queryByText("limit reached")).not.toBeNull();
+  ctl.refuse = "";
 });

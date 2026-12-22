@@ -68,7 +68,8 @@ export default function AddComment({
     startTransition(async () => {
       action(tempComment);
       try {
-        await addComment(postId, payload);
+        const result = await addComment(postId, payload);
+        if (!result.ok) setErrors([result.error]);
       } catch (e) {
         console.error(e);
         setErrors([e instanceof Error ? e.message : String(e)]);

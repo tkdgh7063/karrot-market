@@ -12,3 +12,7 @@ export interface User {
   username: string;
   avatar: string | null;
 }
+
+export type AddCommentResult =
+  | { ok: true; comment: Comment }
+  | { ok: false; error: string };
