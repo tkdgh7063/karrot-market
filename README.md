@@ -62,6 +62,11 @@ Claude Code로 코드를 검토하고 측정해, 드러난 문제를 고쳤습�
 | [#4](https://github.com/tkdgh7063/karrot-market/pull/4) | 좋아요 상태와 조회수 캐시 키에도 글 번호가 없음 | 좋아요 상태는 글·사용자별, 조회수는 글별로 분리 |
 | [#5](https://github.com/tkdgh7063/karrot-market/pull/5) | `next build`가 실패하고 CI가 없음 | 빌드 복구, GitHub Actions로 lint·타입·테스트·빌드 검사 |
 | [#6](https://github.com/tkdgh7063/karrot-market/pull/6) | 수치를 다시 확인할 방법이 없음 | [측정 스크립트](test/measure) 추가 |
+| [#7](https://github.com/tkdgh7063/karrot-market/pull/7) | 배포용 빌드에서 댓글 제한 안내 대신 일반 오류 문구가 보임 | 제한 안내를 그대로 표시 |
+| [#8](https://github.com/tkdgh7063/karrot-market/pull/8) | 응답이 오기 전에 취소한 좋아요가 서버에 남음(#4에서 생긴 버그) | 응답이 온 뒤 마지막 상태와 비교해 다시 전송 |
+| [#9](https://github.com/tkdgh7063/karrot-market/pull/9) | 빈 DB로 빌드하면 상품과 게시글 상세 페이지가 500 | 요청할 때 만드는 페이지로 변경 |
+| [#10](https://github.com/tkdgh7063/karrot-market/pull/10) | 등록 전에 열어 본 상품 주소가 등록 후에도 404 | 등록할 때 상세 페이지 캐시도 비움 |
+| [#12](https://github.com/tkdgh7063/karrot-market/pull/12) | 새로 받은 저장소에서 상품 등록이 500 | 사진 폴더가 없으면 만듦 |
 
 <sub>로컬 SQLite 기준입니다. #1은 문자 발송을 가짜로 바꿔 재현했습니다. #2는 방 50개에 메시지 200개씩 넣고 20번 잰 중앙값이고, #3의 동시 요청은 20회 평균입니다.</sub>
 
@@ -94,7 +99,6 @@ COOKIE_PASSWORD="위 명령으로 만든 값"
 ```bash
 npx prisma migrate deploy   # SQLite 파일과 테이블 생성
 npx prisma generate         # Prisma 클라이언트 생성
-mkdir -p public/uploads     # 상품 사진이 저장될 폴더
 npm run dev                 # http://localhost:3000
 ```
 
