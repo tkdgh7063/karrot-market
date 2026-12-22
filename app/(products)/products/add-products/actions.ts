@@ -56,6 +56,8 @@ export async function uploadNewProduct(_: unknown, formData: FormData) {
     // temporary way to save the photo
     const photoData = await data.photo.arrayBuffer();
     const photoName = Date.now() + "-" + data.photo.name;
+    // the folder is not in git, so a fresh clone does not have it
+    await fs.mkdir("./public/uploads", { recursive: true });
     await fs.writeFile(`./public/uploads/${photoName}`, Buffer.from(photoData));
     data.photo = "/uploads/" + photoName;
   }
