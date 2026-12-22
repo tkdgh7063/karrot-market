@@ -24,7 +24,43 @@ export default function LikeButton({
   // the last state the server confirmed: used to skip requests that would
   // change nothing, and to roll back when a request fails
   const confirmedRef = useRef({ liked: isLiked, count: likeCount });
+  // the state the user settled on, and whether a request is on its way
+  const targetRef = useRef(isLiked);
+  const sendingRef = useRef(false);
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  // One request at a time. If the user changes their mind while one is
+  // pending, the confirmed state is still the old one, so the target is
+  // compared again after the answer arrives instead of being dropped.
+  const syncLike = async () => {
+    if (sendingRef.current) return;
+    sendingRef.current = true;
+
+    try {
+      while (targetRef.current !== confirmedRef.current.liked) {
+        const nextLiked = targetRef.current;
+        if (nextLiked) {
+          await likePost(postId);
+        } else {
+          await dislikePost(postId);
+        }
+        confirmedRef.current = {
+          liked: nextLiked,
+          count: confirmedRef.current.count + (nextLiked ? 1 : -1),
+        };
+      }
+    } catch (e) {
+      console.error(e);
+      targetRef.current = confirmedRef.current.liked;
+      // a click still waiting for its debounce will sync by itself
+      if (!debounceTimerRef.current) {
+        setLiked(confirmedRef.current.liked);
+        setCount(confirmedRef.current.count);
+      }
+    } finally {
+      sendingRef.current = false;
+    }
+  };
 
   const toggleLike = () => {
     const newLiked = !liked;
@@ -35,22 +71,10 @@ export default function LikeButton({
 
     if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
 
-    debounceTimerRef.current = setTimeout(async () => {
-      // an even number of clicks ends where it started: nothing to send
-      if (newLiked === confirmedRef.current.liked) return;
-
-      try {
-        if (newLiked) {
-          await likePost(postId);
-        } else {
-          await dislikePost(postId);
-        }
-        confirmedRef.current = { liked: newLiked, count: newCount };
-      } catch (e) {
-        console.error(e);
-        setLiked(confirmedRef.current.liked);
-        setCount(confirmedRef.current.count);
-      }
+    debounceTimerRef.current = setTimeout(() => {
+      debounceTimerRef.current = null;
+      targetRef.current = newLiked;
+      syncLike();
     }, DEBOUNCE_DELAY_MS);
   };
 
