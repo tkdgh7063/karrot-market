@@ -51,6 +51,9 @@ export async function generateMetadata({
   };
 }
 
+// Rendered per request because it reads the session cookie. Do not add
+// generateStaticParams: when it returns an empty list at build time, Next.js
+// treats the route as static and reading the cookie then fails with a 500.
 export default async function ProductDetailPage({
   params,
 }: {
@@ -76,12 +79,4 @@ export default async function ProductDetailPage({
   const isOwner = await getIsOwner(product.userId);
 
   return <ProductDetail product={product} isOwner={isOwner} />;
-}
-
-export const dynamicParams = true; // Dynamic segments not included in `generateStaticParams` are generated on demand. (default)
-// export const dynamicParams = false; // Dynamic segments not included in `generateStaticParams` will return a 404.
-
-export async function generateStaticParams() {
-  const products = await db.product.findMany({ select: { id: true } });
-  return products.map((product) => ({ id: product.id + "" }));
 }

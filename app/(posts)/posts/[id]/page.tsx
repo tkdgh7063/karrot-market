@@ -1,7 +1,6 @@
 import CommentSection from "@/components/comment-section";
 import FormattedDate from "@/components/formatted-date";
 import LikeButton from "@/components/like-button";
-import db from "@/lib/db";
 import { getLoggedInUserId } from "@/lib/session";
 import { EyeIcon, UserIcon } from "@heroicons/react/24/solid";
 import Image from "next/image";
@@ -15,6 +14,9 @@ import {
   getUser,
 } from "./queries";
 
+// Rendered per request because it reads the session cookie. Do not add
+// generateStaticParams: when it returns an empty list at build time, Next.js
+// treats the route as static and reading the cookie then fails with a 500.
 export default async function PostDetailPage({
   params,
 }: {
@@ -92,14 +94,3 @@ export default async function PostDetailPage({
     </div>
   );
 }
-
-export const dynamicParams = true;
-
-export const generateStaticParams = async () => {
-  const posts = await db.post.findMany({
-    select: {
-      id: true,
-    },
-  });
-  return posts.map((post) => ({ id: post.id.toString() }));
-};
