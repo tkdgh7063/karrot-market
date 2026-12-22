@@ -85,6 +85,9 @@ export async function uploadNewProduct(_: unknown, formData: FormData) {
 
       // redirect("/products");
       revalidatePath("/products");
+      // someone may have opened this id before it existed, which caches
+      // "no such product" for the detail page
+      revalidatePath(`/products/${product.id}`);
       return redirect(`/products/${product.id}`);
     } else {
       return redirect("/login");
